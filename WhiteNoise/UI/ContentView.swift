@@ -2,95 +2,239 @@ import SwiftUI
 
 struct ContentView: View {
     let engine: WhiteNoiseEngine
-
-    private let backgroundBase = Color(red: 0.035, green: 0.039, blue: 0.051) // #090A0D
-    private let ivoryColor = Color(red: 0.949, green: 0.945, blue: 0.925)     // #F2F1EC
-    private let errorAmber = Color(red: 0.93, green: 0.72, blue: 0.44)
+    let lightController: AdaptiveLightController
+    let blackoutController: FaceDownBlackoutController
+    let hingeMonitor: DuoHingeMonitor
 
     var body: some View {
+        let palette = lightController.palette
+
         ZStack {
-            backgroundBase
+            palette.backgroundBase.color
                 .ignoresSafeArea()
 
-            // Subtle ambient veil behind center that warms slightly during playback.
-            RadialGradient(
-                colors: [
-                    Color(red: 0.18, green: 0.21, blue: 0.29).opacity(engine.isPlaying ? 0.28 : 0.10),
-                    Color.clear
-                ],
-                center: .center,
-                startRadius: 20,
-                endRadius: 360
-            )
-            .ignoresSafeArea()
-            .animation(.easeOut(duration: 0.45), value: engine.isPlaying)
-
             GeometryReader { geo in
-                let base = min(geo.size.width * 0.56, geo.size.height * 0.32)
-                let diameter = min(max(base, 176), 248)
+                let divisionRegions = Self.divisionRegions(in: geo)
+                let debugPosture: DuoDebugPosture? = {
+                    #if DEBUG
+                    return hingeMonitor.debugPosture
+                    #else
+                    return nil
+                    #endif
+                }()
+                let mode = DuoLayoutResolver.resolve(
+                    size: geo.size,
+                    hingeStatus: hingeMonitor.status,
+                    divisionRegions: divisionRegions,
+                    debugOverride: debugPosture
+                )
 
-                VStack(spacing: 0) {
-                    Spacer(minLength: 24)
+                ZStack {
+                    // Ambient candle-amber veil centered on the active Play button pane
+                    // (keeps alignment dead-center even when iPhone Duo's vertical status rail offsets safe area).
+                    ambientVeil(mode: mode, size: geo.size, palette: palette)
+                        .allowsHitTesting(false)
 
-                    Text("WHITE NOISE")
-                        .font(.footnote.weight(.medium))
-                        .tracking(3.0)
-                        .foregroundStyle(Color.white.opacity(0.60))
-                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                        .accessibilityAddTraits(.isHeader)
-
-                    Spacer()
-
-                    PlayButtonView(
-                        isPlaying: engine.isPlaying,
-                        diameter: diameter,
-                        action: { engine.toggle() }
-                    )
-
-                    Spacer()
-
-                    // Fixed-height bottom status slot so the big play button never shifts vertically.
-                    VStack(spacing: 12) {
-                        HStack(spacing: 8) {
-                            if engine.isPlaying {
-                                Circle()
-                                    .fill(ivoryColor.opacity(0.88))
-                                    .frame(width: 6, height: 6)
-                                    .transition(.opacity)
-                            }
-                            Text(engine.isPlaying ? "Playing" : "Tap to play")
-                                .font(.subheadline)
-                                .foregroundStyle(Color.white.opacity(engine.isPlaying ? 0.84 : 0.60))
-                                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                        }
-                        .animation(.easeOut(duration: 0.22), value: engine.isPlaying)
-
-                        if let errorMessage = engine.errorMessage {
-                            Text(errorMessage)
-                                .font(.footnote)
-                                .foregroundStyle(errorAmber.opacity(0.95))
-                                .multilineTextAlignment(.center)
-                                .lineLimit(4)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(.horizontal, 32)
-                                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                                .accessibilityIdentifier("errorMessageText")
-                                .transition(.opacity)
-                        }
+                    switch mode {
+                    case .singlePane:
+                        singlePaneLayout(size: geo.size, palette: palette)
+                    case .flexTabletop(let splitY, let hingeHeight):
+                        tabletopLayout(size: geo.size, splitY: splitY, hingeHeight: hingeHeight, palette: palette)
+                    case .flexBook(let splitX, let hingeWidth):
+                        bookLayout(size: geo.size, splitX: splitX, hingeWidth: hingeWidth, palette: palette)
                     }
-                    .frame(minHeight: 72, alignment: .top)
-                    .animation(.easeOut(duration: 0.2), value: engine.errorMessage)
-
-                    Spacer(minLength: 16)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .onChange(of: geo.size) { _, _ in
+                    lightController.handleDisplayTransition()
+                }
+            }
+            .animation(.easeOut(duration: 0.45), value: lightController.lightLevel)
+
+            // Pure OLED blackout curtain when the phone is placed face-down while playing.
+            if blackoutController.isBlackedOut {
+                Color.black
+                    .ignoresSafeArea()
+                    .accessibilityLabel("Screen dimmed while phone is face down")
+                    .accessibilityIdentifier("faceDownBlackoutView")
+                    .transition(.opacity)
             }
         }
+        .background(HingeObserverView(monitor: hingeMonitor))
+        .animation(.easeOut(duration: 0.25), value: blackoutController.isBlackedOut)
         .preferredColorScheme(.dark)
         .onChange(of: engine.errorMessage) { _, newValue in
             if let message = newValue {
                 AccessibilityNotification.Announcement(message).post()
             }
         }
+    }
+
+    @ViewBuilder
+    private func singlePaneLayout(size: CGSize, palette: WarmLightPalette) -> some View {
+        let base = min(size.width * 0.56, size.height * 0.32)
+        let diameter = min(max(base, 176), 248)
+
+        VStack(spacing: 0) {
+            Spacer(minLength: 24)
+
+            Text("WHITE NOISE")
+                .font(.footnote.weight(.medium))
+                .tracking(3.0)
+                .foregroundStyle(palette.headerText.color)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                .accessibilityAddTraits(.isHeader)
+
+            Spacer()
+
+            PlayButtonView(
+                isPlaying: engine.isPlaying,
+                diameter: diameter,
+                palette: palette,
+                action: { engine.toggle() }
+            )
+
+            Spacer()
+
+            // Fixed-height bottom status slot so the big play button never shifts vertically.
+            VStack(spacing: 12) {
+                HStack(spacing: 8) {
+                    if engine.isPlaying {
+                        Circle()
+                            .fill(palette.playingStatusText.color)
+                            .frame(width: 6, height: 6)
+                            .transition(.opacity)
+                    }
+                    Text(engine.isPlaying ? "Playing" : "Tap to play")
+                        .font(.subheadline)
+                        .foregroundStyle((engine.isPlaying ? palette.playingStatusText : palette.idleStatusText).color)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                }
+                .animation(.easeOut(duration: 0.22), value: engine.isPlaying)
+
+                if let errorMessage = engine.errorMessage {
+                    Text(errorMessage)
+                        .font(.footnote)
+                        .foregroundStyle(palette.errorText.color)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(4)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 32)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                        .accessibilityIdentifier("errorMessageText")
+                        .transition(.opacity)
+                }
+            }
+            .frame(minHeight: 72, alignment: .top)
+            .animation(.easeOut(duration: 0.2), value: engine.errorMessage)
+
+            Spacer(minLength: 16)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    @ViewBuilder
+    private func tabletopLayout(size: CGSize, splitY: CGFloat, hingeHeight: CGFloat, palette: WarmLightPalette) -> some View {
+        let topHeight = max(0, splitY)
+        let bottomHeight = max(0, size.height - splitY - hingeHeight)
+        let diameter = min(max(min(size.width * 0.44, bottomHeight * 0.62), 148), 224)
+
+        VStack(spacing: 0) {
+            BedsideClockView(
+                isPlaying: engine.isPlaying,
+                errorMessage: engine.errorMessage,
+                palette: palette,
+                paneSize: CGSize(width: size.width, height: topHeight)
+            )
+            .frame(width: size.width, height: topHeight)
+
+            Color.clear
+                .frame(height: hingeHeight)
+                .accessibilityHidden(true)
+
+            ZStack {
+                PlayButtonView(
+                    isPlaying: engine.isPlaying,
+                    diameter: diameter,
+                    palette: palette,
+                    action: { engine.toggle() }
+                )
+            }
+            .frame(width: size.width, height: bottomHeight)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    @ViewBuilder
+    private func bookLayout(size: CGSize, splitX: CGFloat, hingeWidth: CGFloat, palette: WarmLightPalette) -> some View {
+        let leftWidth = max(0, splitX)
+        let rightWidth = max(0, size.width - splitX - hingeWidth)
+        let diameter = min(max(min(rightWidth * 0.68, size.height * 0.34), 148), 224)
+
+        HStack(spacing: 0) {
+            BedsideClockView(
+                isPlaying: engine.isPlaying,
+                errorMessage: engine.errorMessage,
+                palette: palette,
+                paneSize: CGSize(width: leftWidth, height: size.height)
+            )
+            .frame(width: leftWidth, height: size.height)
+
+            Color.clear
+                .frame(width: hingeWidth)
+                .accessibilityHidden(true)
+
+            ZStack {
+                PlayButtonView(
+                    isPlaying: engine.isPlaying,
+                    diameter: diameter,
+                    palette: palette,
+                    action: { engine.toggle() }
+                )
+            }
+            .frame(width: rightWidth, height: size.height)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    @ViewBuilder
+    private func ambientVeil(mode: DuoLayoutMode, size: CGSize, palette: WarmLightPalette) -> some View {
+        let center: UnitPoint = {
+            guard size.width > 0, size.height > 0 else { return .center }
+            switch mode {
+            case .singlePane:
+                return .center
+            case .flexTabletop(let splitY, let hingeHeight):
+                let bottomTop = splitY + hingeHeight
+                let bottomCenterY = bottomTop + max(0, size.height - bottomTop) * 0.5
+                return UnitPoint(x: 0.5, y: bottomCenterY / size.height)
+            case .flexBook(let splitX, let hingeWidth):
+                let rightLeft = splitX + hingeWidth
+                let rightCenterX = rightLeft + max(0, size.width - rightLeft) * 0.5
+                return UnitPoint(x: rightCenterX / size.width, y: 0.5)
+            }
+        }()
+
+        RadialGradient(
+            colors: [
+                palette.ambientGlow.color.opacity(
+                    engine.isPlaying ? palette.ambientGlowPlayingOpacity : palette.ambientGlowIdleOpacity
+                ),
+                Color.clear
+            ],
+            center: center,
+            startRadius: 20,
+            endRadius: max(size.width, size.height) * 0.55
+        )
+        .ignoresSafeArea()
+        .animation(.easeOut(duration: 0.55), value: engine.isPlaying)
+    }
+
+    private static func divisionRegions(in geo: GeometryProxy) -> [DivisionRect] {
+        if #available(iOS 27.1, *) {
+            return geo.reservedRegions(kind: .division, options: .includeInactive).map {
+                DivisionRect(rect: $0.frame, isActive: $0.isActive)
+            }
+        }
+        return []
     }
 }

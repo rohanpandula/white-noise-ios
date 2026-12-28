@@ -5,6 +5,8 @@ import Observation
 @MainActor
 @Observable
 final class WhiteNoiseEngine {
+    static let shared = WhiteNoiseEngine()
+
     private(set) var isPlaying: Bool = false
     private(set) var errorMessage: String? = nil
 

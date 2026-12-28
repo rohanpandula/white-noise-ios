@@ -100,18 +100,18 @@ final class SystemNowPlayingController: NowPlayingControlling {
             let bounds = CGRect(origin: .zero, size: size)
             let center = CGPoint(x: size.width / 2.0, y: size.height / 2.0)
 
-            UIColor(red: 0.043, green: 0.047, blue: 0.063, alpha: 1.0).setFill()
+            UIColor(red: 0.035, green: 0.022, blue: 0.006, alpha: 1.0).setFill()
             context.fill(bounds)
 
             let outerRect = CGRect(x: center.x - 96, y: center.y - 96, width: 192, height: 192)
-            cg.setStrokeColor(UIColor(white: 1.0, alpha: 0.12).cgColor)
+            cg.setStrokeColor(UIColor(red: 0.94, green: 0.64, blue: 0.14, alpha: 0.18).cgColor)
             cg.setLineWidth(1.5)
             cg.strokeEllipse(in: outerRect)
 
             let discRect = CGRect(x: center.x - 62, y: center.y - 62, width: 124, height: 124)
-            cg.setFillColor(UIColor(red: 0.125, green: 0.141, blue: 0.180, alpha: 1.0).cgColor)
+            cg.setFillColor(UIColor(red: 0.145, green: 0.095, blue: 0.028, alpha: 1.0).cgColor)
             cg.fillEllipse(in: discRect)
-            cg.setStrokeColor(UIColor(red: 0.949, green: 0.945, blue: 0.925, alpha: 0.40).cgColor)
+            cg.setStrokeColor(UIColor(red: 0.96, green: 0.70, blue: 0.18, alpha: 0.56).cgColor)
             cg.setLineWidth(2.0)
             cg.strokeEllipse(in: discRect)
 
@@ -125,7 +125,7 @@ final class SystemNowPlayingController: NowPlayingControlling {
             path.addArc(tangent1End: p2, tangent2End: p1, radius: 5)
             path.closeSubpath()
 
-            cg.setFillColor(UIColor(red: 0.965, green: 0.961, blue: 0.941, alpha: 1.0).cgColor)
+            cg.setFillColor(UIColor(red: 0.957, green: 0.745, blue: 0.286, alpha: 1.0).cgColor)
             cg.addPath(path)
             cg.fillPath()
         }

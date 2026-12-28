@@ -2,7 +2,7 @@ name: WhiteNoise
 options:
   bundleIdPrefix: app.whitenoise
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "18.0"
   xcodeVersion: "16.0"
 settings:
   base:
@@ -11,22 +11,43 @@ settings:
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
     CODE_SIGN_STYLE: Automatic
+  configs:
+    Release:
+      DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
 targets:
   WhiteNoise:
     type: application
     platform: iOS
     sources:
       - path: WhiteNoise
+    dependencies:
+      - target: WhiteNoiseControls
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.whitenoise.ios
         INFOPLIST_FILE: WhiteNoise/App/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         SWIFT_OBJC_BRIDGING_HEADER: WhiteNoise/App/WhiteNoise-Bridging-Header.h
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WHITE_NOISE_APP"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
+  WhiteNoiseControls:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: WhiteNoiseControls
+      - path: WhiteNoise/Intents/WhiteNoiseIntents.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.whitenoise.ios.controls
+        INFOPLIST_FILE: WhiteNoiseControls/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
   WhiteNoiseTests:
     type: bundle.unit-test
     platform: iOS
@@ -43,6 +64,7 @@ schemes:
     build:
       targets:
         WhiteNoise: all
+        WhiteNoiseControls: all
         WhiteNoiseTests: [test]
     run:
       config: Debug

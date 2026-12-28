@@ -14,49 +14,48 @@ struct TactileCircleButtonStyle: ButtonStyle {
 struct PlayButtonView: View {
     let isPlaying: Bool
     let diameter: CGFloat
+    let palette: WarmLightPalette
     let action: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isBreathing = false
 
-    private let ivoryColor = Color(red: 0.965, green: 0.961, blue: 0.941)
-
     var body: some View {
         Button(action: action) {
             ZStack {
-                // Soft ambient dark-bedroom radial glow when playing.
+                // Soft warm candle-amber ambient glow behind the button when playing.
                 Circle()
                     .fill(
                         RadialGradient(
                             colors: [
-                                Color(red: 0.85, green: 0.88, blue: 0.96).opacity(isPlaying ? 0.15 : 0.0),
+                                palette.ambientGlow.color.opacity(isPlaying ? palette.ambientGlowPlayingOpacity : 0.0),
                                 Color.clear
                             ],
                             center: .center,
-                            startRadius: diameter * 0.25,
+                            startRadius: diameter * 0.22,
                             endRadius: diameter * 0.95
                         )
                     )
                     .frame(width: diameter * 1.9, height: diameter * 1.9)
                     .allowsHitTesting(false)
 
-                // Outer concentric aura ring.
+                // Outer concentric warm-amber aura ring.
                 Circle()
-                    .stroke(Color.white.opacity(isPlaying ? 0.09 : 0.0), lineWidth: 1)
+                    .stroke(palette.auraOuter.color, lineWidth: 1)
                     .frame(width: diameter, height: diameter)
                     .scaleEffect(auraScale(outer: true))
                     .opacity(isPlaying ? 1.0 : 0.0)
                     .allowsHitTesting(false)
 
-                // Inner concentric aura ring.
+                // Inner concentric warm-amber aura ring.
                 Circle()
-                    .stroke(Color.white.opacity(isPlaying ? 0.16 : 0.0), lineWidth: 1)
+                    .stroke(palette.auraInner.color, lineWidth: 1)
                     .frame(width: diameter, height: diameter)
                     .scaleEffect(auraScale(outer: false))
                     .opacity(isPlaying ? 1.0 : 0.0)
                     .allowsHitTesting(false)
 
-                // Main tactile circular surface.
+                // Main tactile circular surface in low-blue warm bronze-charcoal.
                 Circle()
                     .fill(surfaceGradient)
                     .frame(width: diameter, height: diameter)
@@ -65,12 +64,12 @@ struct PlayButtonView: View {
                             .stroke(rimColor, lineWidth: 1.5)
                     )
                     .overlay(
-                        // Subtle inner top highlight for tactile physical depth.
+                        // Subtle warm inner top sheen for tactile depth.
                         Circle()
                             .stroke(
                                 LinearGradient(
                                     colors: [
-                                        Color.white.opacity(isPlaying ? 0.16 : 0.09),
+                                        palette.buttonTopSheen.color.opacity(isPlaying ? 0.18 : 0.10),
                                         Color.clear,
                                         Color.clear
                                     ],
@@ -82,16 +81,16 @@ struct PlayButtonView: View {
                             .padding(1.5)
                     )
                     .shadow(
-                        color: Color.black.opacity(0.55),
+                        color: Color.black.opacity(0.60),
                         radius: isPlaying ? 28 : 24,
                         x: 0,
                         y: isPlaying ? 14 : 12
                     )
 
-                // Optically centered Play / Pause glyph.
+                // Optically centered warm-amber Play / Pause glyph.
                 Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: diameter * 0.28, weight: .semibold))
-                    .foregroundStyle(ivoryColor)
+                    .foregroundStyle(palette.glyph.color)
                     .offset(x: isPlaying ? 0 : diameter * 0.025)
                     .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace.offUp))
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: isPlaying)
@@ -125,9 +124,9 @@ struct PlayButtonView: View {
             return outer ? 1.18 : 1.09
         }
         if outer {
-            return isBreathing ? 1.32 : 1.14
+            return isBreathing ? 1.30 : 1.14
         } else {
-            return isBreathing ? 1.18 : 1.04
+            return isBreathing ? 1.16 : 1.04
         }
     }
 
@@ -135,8 +134,8 @@ struct PlayButtonView: View {
         if isPlaying {
             return LinearGradient(
                 colors: [
-                    Color(red: 0.141, green: 0.161, blue: 0.212), // #242936
-                    Color(red: 0.102, green: 0.118, blue: 0.157)  // #1A1E28
+                    palette.buttonPlayingTop.color,
+                    palette.buttonPlayingBottom.color
                 ],
                 startPoint: .top,
                 endPoint: .bottom
@@ -144,8 +143,8 @@ struct PlayButtonView: View {
         } else {
             return LinearGradient(
                 colors: [
-                    Color(red: 0.098, green: 0.110, blue: 0.141), // #191C24
-                    Color(red: 0.071, green: 0.078, blue: 0.106)  // #12141B
+                    palette.buttonPausedTop.color,
+                    palette.buttonPausedBottom.color
                 ],
                 startPoint: .top,
                 endPoint: .bottom
@@ -154,11 +153,7 @@ struct PlayButtonView: View {
     }
 
     private var rimColor: Color {
-        if isPlaying {
-            return Color(red: 0.949, green: 0.945, blue: 0.925).opacity(0.52)
-        } else {
-            return Color.white.opacity(0.13)
-        }
+        isPlaying ? palette.buttonPlayingRim.color : palette.buttonPausedRim.color
     }
 
     private func syncBreathingAnimation(playing: Bool) {
