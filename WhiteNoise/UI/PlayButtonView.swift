@@ -1,10 +1,13 @@
 import SwiftUI
 
 struct TactileCircleButtonStyle: ButtonStyle {
+    let reduceMotion: Bool
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.95 : 1.0)
-            .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
+            .scaleEffect(!reduceMotion && configuration.isPressed ? 0.95 : 1.0)
+            .opacity(reduceMotion && configuration.isPressed ? 0.85 : 1.0)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: configuration.isPressed)
     }
 }
 
@@ -90,13 +93,13 @@ struct PlayButtonView: View {
                     .font(.system(size: diameter * 0.28, weight: .semibold))
                     .foregroundStyle(ivoryColor)
                     .offset(x: isPlaying ? 0 : diameter * 0.025)
-                    .contentTransition(.symbolEffect(.replace.offUp))
-                    .animation(.easeOut(duration: 0.18), value: isPlaying)
+                    .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace.offUp))
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: isPlaying)
             }
             .frame(width: diameter, height: diameter)
             .contentShape(Circle())
         }
-        .buttonStyle(TactileCircleButtonStyle())
+        .buttonStyle(TactileCircleButtonStyle(reduceMotion: reduceMotion))
         .sensoryFeedback(.impact(weight: .medium, intensity: 0.85), trigger: isPlaying)
         .accessibilityLabel(isPlaying ? "Pause white noise" : "Play white noise")
         .accessibilityHint(
@@ -104,7 +107,6 @@ struct PlayButtonView: View {
                 ? "Stops background white noise"
                 : "Starts continuous white noise in the background"
         )
-        .accessibilityAddTraits(isPlaying ? [] : .startsMediaSession)
         .accessibilityIdentifier("mainPlayButton")
         .onAppear {
             syncBreathingAnimation(playing: isPlaying)

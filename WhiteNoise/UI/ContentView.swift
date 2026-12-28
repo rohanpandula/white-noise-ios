@@ -33,9 +33,10 @@ struct ContentView: View {
                     Spacer(minLength: 24)
 
                     Text("WHITE NOISE")
-                        .font(.system(size: 13, weight: .medium))
-                        .tracking(3.2)
-                        .foregroundStyle(Color.white.opacity(0.42))
+                        .font(.footnote.weight(.medium))
+                        .tracking(3.0)
+                        .foregroundStyle(Color.white.opacity(0.60))
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                         .accessibilityAddTraits(.isHeader)
 
                     Spacer()
@@ -53,24 +54,26 @@ struct ContentView: View {
                         HStack(spacing: 8) {
                             if engine.isPlaying {
                                 Circle()
-                                    .fill(ivoryColor.opacity(0.85))
+                                    .fill(ivoryColor.opacity(0.88))
                                     .frame(width: 6, height: 6)
                                     .transition(.opacity)
                             }
                             Text(engine.isPlaying ? "Playing" : "Tap to play")
-                                .font(.system(size: 15, weight: .regular))
-                                .foregroundStyle(Color.white.opacity(engine.isPlaying ? 0.78 : 0.42))
+                                .font(.subheadline)
+                                .foregroundStyle(Color.white.opacity(engine.isPlaying ? 0.84 : 0.60))
+                                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                         }
                         .animation(.easeOut(duration: 0.22), value: engine.isPlaying)
 
                         if let errorMessage = engine.errorMessage {
                             Text(errorMessage)
-                                .font(.system(size: 13, weight: .regular))
-                                .foregroundStyle(errorAmber.opacity(0.92))
+                                .font(.footnote)
+                                .foregroundStyle(errorAmber.opacity(0.95))
                                 .multilineTextAlignment(.center)
-                                .lineLimit(3)
+                                .lineLimit(4)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .padding(.horizontal, 32)
+                                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                                 .accessibilityIdentifier("errorMessageText")
                                 .transition(.opacity)
                         }
@@ -84,5 +87,10 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .onChange(of: engine.errorMessage) { _, newValue in
+            if let message = newValue {
+                AccessibilityNotification.Announcement(message).post()
+            }
+        }
     }
 }

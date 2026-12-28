@@ -85,14 +85,29 @@ final class WhiteNoiseEngine {
     }
 
     func pause(deactivateSession: Bool = true) {
+        wasPlayingBeforeInterruption = false
+
+        if !isPlaying {
+            // If a prior fade-out or running graph is still pending teardown, finish it cleanly
+            // instead of cancelling cleanup and stranding an active session or attached node.
+            if stopTask != nil || output.isRunning {
+                transitionID &+= 1
+                stopTask?.cancel()
+                stopTask = nil
+                renderKernel.setTargetGain(0.0)
+                output.stop()
+                if deactivateSession {
+                    session.deactivate()
+                }
+                nowPlaying.update(isPlaying: false)
+            }
+            return
+        }
+
         transitionID &+= 1
         let currentTransition = transitionID
         stopTask?.cancel()
         stopTask = nil
-
-        if !isPlaying && !output.isRunning {
-            return
-        }
 
         isPlaying = false
         renderKernel.setTargetGain(0.0)
@@ -140,13 +155,39 @@ final class WhiteNoiseEngine {
     }
 
     func handleRouteChange(reason: AVAudioSession.RouteChangeReason) {
-        if reason == .oldDeviceUnavailable && isPlaying {
-            pause()
+        guard reason == .oldDeviceUnavailable else { return }
+        // Clear pending interruption resume intent even if currently paused/interrupted,
+        // and stop immediately so audio does not spill onto device speakers during a fade-out.
+        wasPlayingBeforeInterruption = false
+        if isPlaying || output.isRunning || stopTask != nil {
+            stopTask?.cancel()
+            stopTask = nil
+            transitionID &+= 1
+            isPlaying = false
+            renderKernel.setTargetGain(0.0)
+            output.stop()
+            session.deactivate()
+            nowPlaying.update(isPlaying: false)
         }
     }
 
-    func handleAudioEngineConfigurationChange() {
-        guard isPlaying else { return }
+    func handleAudioEngineConfigurationChange(senderID: ObjectIdentifier? = nil) {
+        if let senderID, let currentID = output.engineIdentifier, senderID != currentID {
+            return
+        }
+
+        if !isPlaying {
+            if stopTask != nil {
+                stopTask?.cancel()
+                stopTask = nil
+                transitionID &+= 1
+                renderKernel.setTargetGain(0.0)
+                output.stop()
+                session.deactivate()
+            }
+            return
+        }
+
         do {
             output.reset()
             try output.start(renderKernel: renderKernel)
@@ -222,9 +263,10 @@ final class WhiteNoiseEngine {
                 forName: .AVAudioEngineConfigurationChange,
                 object: nil,
                 queue: nil
-            ) { [weak self] _ in
+            ) { [weak self] notification in
+                let senderID = notification.object.map { ObjectIdentifier($0 as AnyObject) }
                 Task { @MainActor [weak self] in
-                    self?.handleAudioEngineConfigurationChange()
+                    self?.handleAudioEngineConfigurationChange(senderID: senderID)
                 }
             }
         )

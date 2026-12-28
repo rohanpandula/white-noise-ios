@@ -35,6 +35,7 @@
 		2ADB90B4C44DAB7C9A86C7BF /* PlayButtonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayButtonView.swift; sourceTree = "<group>"; };
 		51D8D9A0EE5CC33551283855 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		548A774405EE128A399DF47D /* WhiteNoiseEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhiteNoiseEngineTests.swift; sourceTree = "<group>"; };
+		6DD0E877786EC1EB198D09B2 /* WhiteNoise-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "WhiteNoise-Bridging-Header.h"; sourceTree = "<group>"; };
 		7EA60A64743EDE10E685DCB5 /* NoiseDSPTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoiseDSPTests.swift; sourceTree = "<group>"; };
 		A3337A8E055F27D6A19EE051 /* AudioSessionControlling.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioSessionControlling.swift; sourceTree = "<group>"; };
 		A839B08021F29E22CC3DD47C /* NowPlayingManaging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingManaging.swift; sourceTree = "<group>"; };
@@ -77,6 +78,7 @@
 			isa = PBXGroup;
 			children = (
 				184664C551CB95C19EE6B203 /* Info.plist */,
+				6DD0E877786EC1EB198D09B2 /* WhiteNoise-Bridging-Header.h */,
 				C66BB465812EFB6EC7D9209E /* WhiteNoiseApp.swift */,
 			);
 			path = App;
@@ -419,6 +421,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = app.whitenoise.ios;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "WhiteNoise/App/WhiteNoise-Bridging-Header.h";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -438,6 +441,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = app.whitenoise.ios;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "WhiteNoise/App/WhiteNoise-Bridging-Header.h";
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;

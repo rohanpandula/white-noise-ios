@@ -78,6 +78,8 @@ final class SystemNowPlayingController: NowPlayingControlling {
 
     // Keep MediaPlayer callback closures explicitly nonisolated so Swift 6 does not
     // inject @MainActor executor assertions when MediaPlayer invokes them on its accessQueue.
+    // Dispatch asynchronously to MainActor and return .success rather than synchronously
+    // blocking MediaPlayer's queue, which can deadlock MPNowPlayingInfoCenter.
     nonisolated private static func addCommandTarget(
         _ command: MPRemoteCommand,
         handler: @escaping @MainActor () -> Void

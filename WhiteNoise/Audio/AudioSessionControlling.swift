@@ -25,9 +25,14 @@ final class SystemAudioSessionController: AudioSessionControlling {
 @MainActor
 protocol AudioOutputControlling: AnyObject {
     var isRunning: Bool { get }
+    var engineIdentifier: ObjectIdentifier? { get }
     func start(renderKernel: NoiseRenderKernel) throws
     func stop()
     func reset()
+}
+
+extension AudioOutputControlling {
+    var engineIdentifier: ObjectIdentifier? { nil }
 }
 
 @MainActor
@@ -39,24 +44,45 @@ final class AVAudioOutputController: AudioOutputControlling {
         engine.isRunning
     }
 
+    var engineIdentifier: ObjectIdentifier? {
+        ObjectIdentifier(engine)
+    }
+
     func start(renderKernel: NoiseRenderKernel) throws {
         if engine.isRunning {
             return
         }
 
+        // Always tear down any prior source node before attaching a new one
+        // (e.g., after a hardware configuration change stops the engine during fade-out).
+        if let existingNode = sourceNode {
+            engine.stop()
+            engine.reset()
+            engine.detach(existingNode)
+            sourceNode = nil
+        }
+
         let hardwareFormat = engine.outputNode.outputFormat(forBus: 0)
-        let format: AVAudioFormat
-        if hardwareFormat.sampleRate > 0 && hardwareFormat.channelCount > 0 {
-            format = hardwareFormat
-        } else {
-            guard let fallback = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2) else {
-                throw NSError(
-                    domain: "app.whitenoise.audio",
-                    code: -1,
-                    userInfo: [NSLocalizedDescriptionKey: "Unable to create fallback audio format."]
-                )
-            }
-            format = fallback
+        guard hardwareFormat.sampleRate > 0 && hardwareFormat.channelCount > 0 else {
+            throw NSError(
+                domain: "app.whitenoise.audio",
+                code: -2,
+                userInfo: [NSLocalizedDescriptionKey: "No audio output route is currently available."]
+            )
+        }
+
+        let channelCount = min(hardwareFormat.channelCount, 2)
+        guard let format = AVAudioFormat(
+            commonFormat: .pcmFormatFloat32,
+            sampleRate: hardwareFormat.sampleRate,
+            channels: channelCount,
+            interleaved: false
+        ) else {
+            throw NSError(
+                domain: "app.whitenoise.audio",
+                code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "Unable to create Float32 audio format."]
+            )
         }
 
         renderKernel.prepareForStart(sampleRate: format.sampleRate)

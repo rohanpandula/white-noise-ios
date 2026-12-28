@@ -35,6 +35,7 @@ private final class MockAudioOutput: AudioOutputControlling {
     var events: [Event] = []
     var isRunning = false
     var shouldThrowOnStart = false
+    var engineIdentifier: ObjectIdentifier?
 
     func start(renderKernel: NoiseRenderKernel) throws {
         events.append(.start)
@@ -259,5 +260,75 @@ final class WhiteNoiseEngineTests: XCTestCase {
 
         nowPlaying.onToggle?()
         XCTAssertFalse(engine.isPlaying)
+    }
+
+    func testExplicitPauseDuringInterruptionPreventsAutoResume() {
+        let (engine, _, output, _, _) = makeSUT()
+
+        engine.play()
+        engine.handleInterruption(type: .began, options: [])
+        engine.pause()
+        engine.handleInterruption(type: .ended, options: [.shouldResume])
+
+        XCTAssertFalse(engine.isPlaying)
+        XCTAssertFalse(output.isRunning)
+    }
+
+    func testHeadphoneDisconnectDuringInterruptionPreventsAutoResume() {
+        let (engine, _, output, _, _) = makeSUT()
+
+        engine.play()
+        engine.handleInterruption(type: .began, options: [])
+        engine.handleRouteChange(reason: .oldDeviceUnavailable)
+        engine.handleInterruption(type: .ended, options: [.shouldResume])
+
+        XCTAssertFalse(engine.isPlaying)
+        XCTAssertFalse(output.isRunning)
+    }
+
+    func testHeadphoneDisconnectStopsOutputImmediately() {
+        let (engine, session, output, nowPlaying, kernel) = makeSUT(fadeOutDuration: .seconds(5))
+
+        engine.play()
+        engine.handleRouteChange(reason: .oldDeviceUnavailable)
+
+        XCTAssertFalse(engine.isPlaying)
+        XCTAssertFalse(output.isRunning)
+        XCTAssertEqual(kernel.targetGain, 0.0)
+        XCTAssertEqual(output.events, [.start, .stop])
+        XCTAssertEqual(session.events, [.activate, .deactivate])
+        XCTAssertEqual(nowPlaying.updates.last, false)
+    }
+
+    func testSecondPauseWhileHardwareStoppedDuringFadeCompletesCleanup() {
+        let (engine, session, output, _, _) = makeSUT(fadeOutDuration: .seconds(5))
+
+        engine.play()
+        engine.pause()
+        // Simulate hardware stopping mid-fade before the delayed teardown fires.
+        output.isRunning = false
+        engine.pause()
+
+        XCTAssertFalse(engine.isPlaying)
+        XCTAssertEqual(output.events, [.start, .stop])
+        XCTAssertEqual(session.events, [.activate, .deactivate])
+    }
+
+    func testStaleConfigurationChangeFromRetiredEngineIsIgnored() {
+        let (engine, _, output, _, _) = makeSUT()
+        let activeToken = NSObject()
+        let retiredToken = NSObject()
+        output.engineIdentifier = ObjectIdentifier(activeToken)
+
+        engine.play()
+        engine.handleAudioEngineConfigurationChange(senderID: ObjectIdentifier(retiredToken))
+
+        XCTAssertTrue(engine.isPlaying)
+        XCTAssertEqual(output.events, [.start])
+
+        engine.handleAudioEngineConfigurationChange(senderID: ObjectIdentifier(activeToken))
+
+        XCTAssertTrue(engine.isPlaying)
+        XCTAssertEqual(output.events, [.start, .reset, .start])
     }
 }

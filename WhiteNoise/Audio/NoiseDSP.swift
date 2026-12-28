@@ -1,7 +1,6 @@
 import AudioToolbox
 import CoreAudio
 import Foundation
-import os
 
 struct NoiseDSP: Sendable {
     private var stateLeft: UInt64
@@ -151,36 +150,41 @@ struct NoiseDSP: Sendable {
 }
 
 final class NoiseRenderKernel: @unchecked Sendable {
-    private let targetGainLock = OSAllocatedUnfairLock<Float>(initialState: 0.0)
+    // Heap-allocated scalar with Clang __atomic_* relaxed ops gives genuine lock-free,
+    // wait-free access on CoreAudio's real-time render thread across iOS 17+.
+    private let targetGainBits: UnsafeMutablePointer<UInt32>
     // Accessed exclusively by the audio render thread while running, or before start().
-    private var cachedTargetGain: Float = 0.0
     private var dsp: NoiseDSP
 
     init(dsp: NoiseDSP = NoiseDSP()) {
         self.dsp = dsp
+        self.targetGainBits = .allocate(capacity: 1)
+        self.targetGainBits.initialize(to: Float(0.0).bitPattern)
+    }
+
+    deinit {
+        targetGainBits.deinitialize(count: 1)
+        targetGainBits.deallocate()
     }
 
     var targetGain: Float {
-        targetGainLock.withLock { $0 }
+        Float(bitPattern: wn_atomic_uint32_load(targetGainBits))
     }
 
     func setTargetGain(_ gain: Float) {
         let clamped = min(max(gain, 0.0), 1.0)
-        targetGainLock.withLock { $0 = clamped }
+        wn_atomic_uint32_store(targetGainBits, clamped.bitPattern)
     }
 
     /// Must only be called while the audio output engine is stopped.
     func prepareForStart(sampleRate: Double) {
         dsp.configure(sampleRate: sampleRate)
         dsp.resetFadeToZero()
-        cachedTargetGain = targetGainLock.withLock { $0 }
     }
 
-    /// Wait-free entry point for CoreAudio's real-time render callback.
+    /// Lock-free, wait-free entry point for CoreAudio's real-time render callback.
     func render(frameCount: Int, audioBufferList: UnsafeMutablePointer<AudioBufferList>) {
-        if let updated = targetGainLock.withLockIfAvailable({ $0 }) {
-            cachedTargetGain = updated
-        }
-        dsp.fill(audioBufferList: audioBufferList, frameCount: frameCount, targetGain: cachedTargetGain)
+        let gain = Float(bitPattern: wn_atomic_uint32_load(targetGainBits))
+        dsp.fill(audioBufferList: audioBufferList, frameCount: frameCount, targetGain: gain)
     }
 }
