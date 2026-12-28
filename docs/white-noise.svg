@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="White Noise — One button. Zero blue light.">
+  <defs>
+    <radialGradient id="dialGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#eb9214" stop-opacity="0.24"/>
+      <stop offset="55%" stop-color="#b86508" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#090602" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="discFill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2a1b08"/>
+      <stop offset="100%" stop-color="#180f05"/>
+    </linearGradient>
+    <linearGradient id="borderGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f4be49" stop-opacity="0.26"/>
+      <stop offset="50%" stop-color="#3a2610" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#f4be49" stop-opacity="0.14"/>
+    </linearGradient>
+    <clipPath id="cardClip">
+      <rect width="1200" height="360" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <rect width="1200" height="360" fill="#090602"/>
+
+    <!-- Subtle hairline grid inspired by bedside dials -->
+    <g stroke="#2a1c0b" stroke-width="1" opacity="0.65">
+      <path d="M620 24v312" stroke-dasharray="2 7"/>
+      <path d="M895 24v312" stroke-dasharray="2 7"/>
+      <path d="M1140 24v312" stroke-dasharray="2 7"/>
+      <path d="M620 180h540" stroke-dasharray="2 7"/>
+    </g>
+
+    <!-- Warm radial glow centered on the right dial -->
+    <circle cx="945" cy="180" r="245" fill="url(#dialGlow)"/>
+
+    <!-- Brand mark + wordmark -->
+    <g transform="translate(52 46)">
+      <circle cx="15" cy="15" r="14" fill="#1d1306" stroke="#f4be49" stroke-width="1.8" stroke-opacity="0.8"/>
+      <path d="M12.2 9.2l9.2 5.8-9.2 5.8z" fill="#f4be49"/>
+    </g>
+    <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-weight="700" fill="#f6f1e4">
+      <text x="97" y="72" font-size="32" letter-spacing="-1.2">White Noise</text>
+      <text x="52" y="168" font-size="58" letter-spacing="-2.6">One button.</text>
+      <text x="52" y="236" font-size="58" letter-spacing="-2.6" fill="#f4be49">Zero blue light.</text>
+    </g>
+
+    <!-- Monospace spec strip -->
+    <path d="M52 280H556" stroke="#3a2610" stroke-width="1"/>
+    <g font-family="Menlo, Consolas, monospace" font-size="14" letter-spacing="1.2">
+      <circle cx="59" cy="313" r="4.5" fill="#f4be49"/>
+      <text x="76" y="318" fill="#d9b97a">BACKGROUND AUDIO</text>
+      <text x="256" y="318" fill="#c9983a">LOW-BLUE AMBER</text>
+      <text x="424" y="318" fill="#c9983a">IPHONE DUO</text>
+    </g>
+
+    <!-- Concentric amber halo rings + center tactile play dial -->
+    <g transform="translate(945 180)">
+      <circle r="148" fill="none" stroke="#f0a324" stroke-width="1.4" stroke-opacity="0.16"/>
+      <circle r="118" fill="none" stroke="#f5b32e" stroke-width="1.4" stroke-opacity="0.28"/>
+      <circle r="86" fill="url(#discFill)" stroke="#f5b32e" stroke-width="2" stroke-opacity="0.65"/>
+      <!-- Optically centered rounded play triangle -->
+      <path d="M-21 -29 L-21 29 Q-21 36 -15 32.5 L31 3.5 Q37 0 31 -3.5 L-15 -32.5 Q-21 -36 -21 -29 Z" fill="#f4be49"/>
+    </g>
+  </g>
+
+  <rect x="0.75" y="0.75" width="1198.5" height="358.5" rx="23.25" fill="none" stroke="url(#borderGlow)" stroke-width="1.5"/>
+</svg>
