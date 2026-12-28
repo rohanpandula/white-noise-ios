@@ -277,6 +277,10 @@ private struct PrivacySheetView: View {
                         .font(.headline)
                         .foregroundStyle(palette.playingStatusText.color)
                     Text("While playing on screen, device orientation is checked locally solely to turn the screen pure black when placed face-down.")
+                    Link("View Online Privacy Policy", destination: URL(string: "https://rohanpandula.github.io/white-noise-ios/privacy.html")!)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(palette.playingStatusText.color)
+                        .padding(.top, 4)
                 }
                 .font(.subheadline)
                 .foregroundStyle(palette.headerText.color)

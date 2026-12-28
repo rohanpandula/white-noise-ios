@@ -4,16 +4,16 @@ Everything in this repository is configured for **TestFlight** and **App Store**
 
 ## 1. Pre-Upload Checklist (One-Time in Xcode & App Store Connect)
 
-1. **Choose unique Bundle IDs** (Apple requires globally unique reverse-DNS IDs owned by your team):
-   - In [project.yml](../project.yml) (then run `xcodegen generate`) or Xcode Signing & Capabilities:
-     - `WhiteNoise`: e.g. `com.<yourname>.whitenoise`
-     - `WhiteNoiseControls`: e.g. `com.<yourname>.whitenoise.controls` (must be prefixed by the host app's Bundle ID)
-   - In [WhiteNoiseControlWidget.swift](../WhiteNoiseControls/WhiteNoiseControlWidget.swift), update `static let kind` to match your prefix if desired.
-2. **Select your Apple Developer Program Team** on **both** targets (`WhiteNoise` and `WhiteNoiseControls`) under **Signing & Capabilities** (Automatic Signing).
-3. **Create the app record** in [App Store Connect](https://appstoreconnect.apple.com) using the matching Bundle ID.
-4. **Host Privacy Policy & Support URLs**:
-   - Edit the placeholder contact email in [docs/privacy.html](../docs/privacy.html) and [docs/support.html](../docs/support.html).
-   - Enable GitHub Pages (pointing to `/docs`) or host those two static HTML files anywhere over HTTPS.
+1. **Bundle IDs & Team (Configured):**
+   - Team: `L95G5TS6AK` (Automatic Signing)
+   - `WhiteNoise`: `com.rohanpandula.whitenoise`
+   - `WhiteNoiseControls`: `com.rohanpandula.whitenoise.controls`
+   - `WhiteNoiseTests`: `com.rohanpandula.whitenoise.tests`
+2. **Create the app record** in [App Store Connect](https://appstoreconnect.apple.com) using `com.rohanpandula.whitenoise`.
+3. **Privacy Policy & Support URLs (GitHub Pages):**
+   - Privacy Policy URL: `https://rohanpandula.github.io/white-noise-ios/privacy.html`
+   - Support URL: `https://rohanpandula.github.io/white-noise-ios/support.html`
+   - Contact: `rohanpandula@gmail.com`
 5. **Archive & Upload**:
    - In Xcode, set destination to **Any iOS Device (arm64)**.
    - Choose **Product → Archive**.

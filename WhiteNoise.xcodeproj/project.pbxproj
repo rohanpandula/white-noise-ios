@@ -296,12 +296,15 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					098D5A66AFDE693D93D89292 = {
+						DevelopmentTeam = L95G5TS6AK;
 						ProvisioningStyle = Automatic;
 					};
 					1E863997502D92ED1B803376 = {
+						DevelopmentTeam = L95G5TS6AK;
 						ProvisioningStyle = Automatic;
 					};
 					6779C5D82117F5DC60F4093C = {
+						DevelopmentTeam = L95G5TS6AK;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -445,6 +448,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = L95G5TS6AK;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -485,7 +489,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.whitenoise.ios.controls;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rohanpandula.whitenoise.controls;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SWIFT_STRICT_CONCURRENCY = complete;
@@ -531,6 +535,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = L95G5TS6AK;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -564,7 +569,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.whitenoise.ios.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rohanpandula.whitenoise.tests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WhiteNoise.app/WhiteNoise";
@@ -581,7 +586,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.whitenoise.ios.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rohanpandula.whitenoise.tests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WhiteNoise.app/WhiteNoise";
@@ -600,7 +605,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.whitenoise.ios;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rohanpandula.whitenoise;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) WHITE_NOISE_APP";
@@ -619,7 +624,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.whitenoise.ios.controls;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rohanpandula.whitenoise.controls;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				SWIFT_STRICT_CONCURRENCY = complete;
@@ -640,7 +645,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = app.whitenoise.ios;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rohanpandula.whitenoise;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) WHITE_NOISE_APP";

@@ -10,7 +10,7 @@ struct WhiteNoiseControlsBundle: WidgetBundle {
 }
 
 struct WhiteNoiseControlWidget: ControlWidget {
-    static let kind = "app.whitenoise.ios.control.toggle"
+    static let kind = "com.rohanpandula.whitenoise.control.toggle"
 
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: Self.kind) {
