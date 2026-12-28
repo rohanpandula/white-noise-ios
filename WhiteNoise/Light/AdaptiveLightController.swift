@@ -33,7 +33,11 @@ final class AdaptiveLightController {
         switch phase {
         case .active:
             start()
-        case .inactive, .background:
+        case .inactive:
+            // Keep brightness observation alive across temporary .inactive transitions
+            // (such as pulling down Control Center to drag the brightness slider).
+            break
+        case .background:
             stop()
         @unknown default:
             stop()
@@ -104,6 +108,14 @@ final class AdaptiveLightController {
         guard isRunning, !isDebugPinned else { return }
         sensorStatus = status
         if status == .fallbackScreenBrightness {
+            // Relinquish programmatic brightness ownership when leaving active camera mode
+            // so the display is not stranded dim and future user drags aren't overwritten.
+            if !userOverrodeBrightness,
+               lastProgrammaticBrightness != nil,
+               let saved = savedSystemBrightness {
+                brightnessController.setBrightness(saved)
+            }
+            lastProgrammaticBrightness = nil
             lightLevel = min(max(brightnessController.currentBrightness, 0.0), 1.0)
         }
     }

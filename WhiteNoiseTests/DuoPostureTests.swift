@@ -48,19 +48,21 @@ final class DuoPostureTests: XCTestCase {
     }
 
     func testOpenHingeWithoutDivisionRegionFallsBackByAspectRatio() {
-        let portrait = DuoLayoutResolver.resolve(
-            size: CGSize(width: 669, height: 951),
+        // Wide unfolded Duo (951×669) has a vertical crease -> Book mode.
+        let wide = DuoLayoutResolver.resolve(
+            size: CGSize(width: 951, height: 669),
             hingeStatus: .fullyOpen,
             divisionRegions: []
         )
-        XCTAssertEqual(portrait, .flexBook(splitX: 324.5, hingeWidth: 20))
+        XCTAssertEqual(wide, .flexBook(splitX: 465.5, hingeWidth: 20))
 
-        let landscape = DuoLayoutResolver.resolve(
-            size: CGSize(width: 951, height: 669),
+        // Tall rotated Duo (669×951) has a horizontal crease -> Tabletop mode.
+        let tall = DuoLayoutResolver.resolve(
+            size: CGSize(width: 669, height: 951),
             hingeStatus: .partiallyOpen,
             divisionRegions: []
         )
-        XCTAssertEqual(landscape, .flexTabletop(splitY: 324.5, hingeHeight: 20))
+        XCTAssertEqual(tall, .flexTabletop(splitY: 465.5, hingeHeight: 20))
     }
 
     func testDebugOverrides() {

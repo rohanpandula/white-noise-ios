@@ -3,51 +3,62 @@ import Observation
 import UIKit
 
 @MainActor
-protocol ProximityMonitoring: AnyObject {
+protocol FaceDownMonitoring: AnyObject {
     var isEnabled: Bool { get set }
-    var isNear: Bool { get }
-    func observeProximityChanges(_ handler: @escaping @MainActor (Bool) -> Void)
+    var isFaceDown: Bool { get }
+    func observeChanges(_ handler: @escaping @MainActor (Bool) -> Void)
     func stopObserving()
 }
 
 @MainActor
-final class UIDeviceProximityMonitor: ProximityMonitoring {
-    nonisolated(unsafe) private var observer: NSObjectProtocol?
+final class UIDeviceFaceDownMonitor: FaceDownMonitoring {
+    nonisolated(unsafe) private var observers: [NSObjectProtocol] = []
+    private var monitoring = false
 
     deinit {
-        if let observer {
+        for observer in observers {
             NotificationCenter.default.removeObserver(observer)
         }
     }
 
     var isEnabled: Bool {
-        get { UIDevice.current.isProximityMonitoringEnabled }
-        set { UIDevice.current.isProximityMonitoringEnabled = newValue }
-    }
-
-    var isNear: Bool {
-        UIDevice.current.proximityState
-    }
-
-    func observeProximityChanges(_ handler: @escaping @MainActor (Bool) -> Void) {
-        stopObserving()
-        observer = NotificationCenter.default.addObserver(
-            forName: UIDevice.proximityStateDidChangeNotification,
-            object: nil,
-            queue: nil
-        ) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                handler(self.isNear)
+        get { monitoring }
+        set {
+            guard newValue != monitoring else { return }
+            monitoring = newValue
+            if newValue {
+                UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+            } else {
+                UIDevice.current.endGeneratingDeviceOrientationNotifications()
             }
         }
     }
 
+    var isFaceDown: Bool {
+        UIDevice.current.orientation == .faceDown
+    }
+
+    func observeChanges(_ handler: @escaping @MainActor (Bool) -> Void) {
+        stopObserving()
+        observers.append(
+            NotificationCenter.default.addObserver(
+                forName: UIDevice.orientationDidChangeNotification,
+                object: nil,
+                queue: nil
+            ) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    handler(self.isFaceDown)
+                }
+            }
+        )
+    }
+
     func stopObserving() {
-        if let observer {
+        for observer in observers {
             NotificationCenter.default.removeObserver(observer)
-            self.observer = nil
         }
+        observers.removeAll()
     }
 }
 
@@ -56,11 +67,11 @@ final class UIDeviceProximityMonitor: ProximityMonitoring {
 final class FaceDownBlackoutController {
     private(set) var isBlackedOut = false
 
-    @ObservationIgnored private let monitor: ProximityMonitoring
+    @ObservationIgnored private let monitor: FaceDownMonitoring
     @ObservationIgnored private var isDebugPinned = false
 
-    init(monitor: ProximityMonitoring? = nil) {
-        self.monitor = monitor ?? UIDeviceProximityMonitor()
+    init(monitor: FaceDownMonitoring? = nil) {
+        self.monitor = monitor ?? UIDeviceFaceDownMonitor()
     }
 
     func update(isPlaying: Bool, isForegroundActive: Bool) {
@@ -69,12 +80,12 @@ final class FaceDownBlackoutController {
         if isPlaying && isForegroundActive {
             if !monitor.isEnabled {
                 monitor.isEnabled = true
-                monitor.observeProximityChanges { [weak self] near in
+                monitor.observeChanges { [weak self] faceDown in
                     guard let self, !self.isDebugPinned else { return }
-                    self.isBlackedOut = near
+                    self.isBlackedOut = faceDown
                 }
             }
-            isBlackedOut = monitor.isNear
+            isBlackedOut = monitor.isFaceDown
         } else {
             monitor.stopObserving()
             if monitor.isEnabled {

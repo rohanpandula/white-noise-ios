@@ -77,14 +77,16 @@ struct DuoLayoutResolver: Sendable {
         }
 
         // Hardware hinge fallback when no explicit division region was supplied.
+        // Wide unfolded inner display (e.g., 951×669) has a vertical crease → Book mode;
+        // tall rotated inner display (e.g., 669×951) has a horizontal crease → Tabletop mode.
         if isHingeOpen {
-            if size.width > size.height && size.height >= 480 {
-                let hingeHeight: CGFloat = 20
-                return .flexTabletop(splitY: size.height * 0.5 - hingeHeight * 0.5, hingeHeight: hingeHeight)
-            }
-            if size.width >= 560 && size.height >= 560 {
+            if size.width > size.height && size.width >= 560 && size.height >= 480 {
                 let hingeWidth: CGFloat = 20
                 return .flexBook(splitX: size.width * 0.5 - hingeWidth * 0.5, hingeWidth: hingeWidth)
+            }
+            if size.height >= size.width && size.height >= 560 {
+                let hingeHeight: CGFloat = 20
+                return .flexTabletop(splitY: size.height * 0.5 - hingeHeight * 0.5, hingeHeight: hingeHeight)
             }
         }
 

@@ -17,7 +17,7 @@ A free, zero-ads, zero-dependency iOS white noise app designed for bedtime: one 
 
 ## Requirements
 
-- Xcode 16+ (tested with Xcode 27.1 / iOS 27.1 SDK)
+- Xcode 27.1+ (required for iOS 27.1 iPhone Duo APIs: `UIHingeInteraction` and `GeometryProxy.reservedRegions`)
 - iOS 18.0+ (iPhone Duo foldable APIs guarded with `if #available(iOS 27.1, *)`)
 - Optional: [XcodeGen](https://github.com/yonaskolb/XcodeGen) if regenerating `WhiteNoise.xcodeproj` from `project.yml`
 

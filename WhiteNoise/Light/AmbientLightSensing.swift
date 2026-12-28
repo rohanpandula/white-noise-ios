@@ -39,37 +39,49 @@ final class CameraAmbientLightSensor: AmbientLightSensing {
         generation &+= 1
         let currentGeneration = generation
         isActive = true
-        lastOnLightReading = onLightReading
-        lastOnStatusChange = onStatusChange
 
-        guard Self.discoverCamera() != nil else {
-            onStatusChange(.fallbackScreenBrightness)
+        let guardedReading: @MainActor (Double) -> Void = { [weak self] level in
+            guard let self, self.isActive, self.generation == currentGeneration else { return }
+            onLightReading(level)
+        }
+        let guardedStatus: @MainActor (AmbientLightSensorStatus) -> Void = { [weak self] status in
+            guard let self, self.isActive, self.generation == currentGeneration else { return }
+            onStatusChange(status)
+        }
+
+        lastOnLightReading = guardedReading
+        lastOnStatusChange = guardedStatus
+
+        guard Self.discoverFrontCamera() != nil else {
+            guardedStatus(.fallbackScreenBrightness)
             return
         }
 
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
-            startCaptureWorker(onLightReading: onLightReading, onStatusChange: onStatusChange)
+            startCaptureWorker(onLightReading: guardedReading, onStatusChange: guardedStatus)
         case .notDetermined:
             Task { @MainActor [weak self] in
                 let granted = await AVCaptureDevice.requestAccess(for: .video)
                 guard let self, self.isActive, self.generation == currentGeneration else { return }
                 if granted {
-                    self.startCaptureWorker(onLightReading: onLightReading, onStatusChange: onStatusChange)
+                    self.startCaptureWorker(onLightReading: guardedReading, onStatusChange: guardedStatus)
                 } else {
-                    onStatusChange(.fallbackScreenBrightness)
+                    guardedStatus(.fallbackScreenBrightness)
                 }
             }
         case .denied, .restricted:
-            onStatusChange(.fallbackScreenBrightness)
+            guardedStatus(.fallbackScreenBrightness)
         @unknown default:
-            onStatusChange(.fallbackScreenBrightness)
+            guardedStatus(.fallbackScreenBrightness)
         }
     }
 
     func stop() {
         generation &+= 1
         isActive = false
+        lastOnLightReading = nil
+        lastOnStatusChange = nil
         worker.stop()
     }
 
@@ -86,9 +98,9 @@ final class CameraAmbientLightSensor: AmbientLightSensing {
         worker.start(onLightReading: onLightReading, onStatusChange: onStatusChange)
     }
 
-    nonisolated private static func discoverCamera() -> AVCaptureDevice? {
+    // Strictly front camera to match NSCameraUsageDescription disclosure; fall back if unavailable.
+    nonisolated private static func discoverFrontCamera() -> AVCaptureDevice? {
         AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front)
-            ?? AVCaptureDevice.default(for: .video)
     }
 
     /// Runs all AVFoundation configuration and frame callbacks off the main actor on a utility queue,
@@ -98,14 +110,14 @@ final class CameraAmbientLightSensor: AmbientLightSensing {
         private var session: AVCaptureSession?
         private var activeDevice: AVCaptureDevice?
         private var videoOutput: AVCaptureVideoDataOutput?
-        private var interruptionObserver: NSObjectProtocol?
+        private var sessionObservers: [NSObjectProtocol] = []
         private var lastSampleTimestamp: CFTimeInterval = 0
         private var onLightReading: (@MainActor (Double) -> Void)?
         private var onStatusChange: (@MainActor (AmbientLightSensorStatus) -> Void)?
         private let minSampleInterval: CFTimeInterval = 0.40
 
         deinit {
-            if let observer = interruptionObserver {
+            for observer in sessionObservers {
                 NotificationCenter.default.removeObserver(observer)
             }
         }
@@ -137,7 +149,7 @@ final class CameraAmbientLightSensor: AmbientLightSensing {
                 guard let self else { return }
                 self.onLightReading = onLightReading
                 self.onStatusChange = onStatusChange
-                guard let currentCamera = CameraAmbientLightSensor.discoverCamera() else {
+                guard let currentCamera = CameraAmbientLightSensor.discoverFrontCamera() else {
                     self.tearDownLocked()
                     Task { @MainActor in onStatusChange(.fallbackScreenBrightness) }
                     return
@@ -151,7 +163,7 @@ final class CameraAmbientLightSensor: AmbientLightSensing {
         private func configureAndStartLocked() {
             tearDownLocked()
 
-            guard let device = CameraAmbientLightSensor.discoverCamera() else {
+            guard let device = CameraAmbientLightSensor.discoverFrontCamera() else {
                 notifyStatus(.fallbackScreenBrightness)
                 return
             }
@@ -204,26 +216,54 @@ final class CameraAmbientLightSensor: AmbientLightSensing {
             videoOutput = output
             lastSampleTimestamp = 0
 
-            interruptionObserver = NotificationCenter.default.addObserver(
-                forName: AVCaptureSession.interruptionEndedNotification,
-                object: captureSession,
-                queue: nil
-            ) { [weak self] _ in
-                self?.queue.async { [weak self] in
-                    guard let self, let session = self.session, !session.isRunning else { return }
-                    session.startRunning()
+            let center = NotificationCenter.default
+            sessionObservers.append(
+                center.addObserver(
+                    forName: AVCaptureSession.wasInterruptedNotification,
+                    object: captureSession,
+                    queue: nil
+                ) { [weak self] _ in
+                    self?.queue.async { [weak self] in
+                        self?.notifyStatus(.fallbackScreenBrightness)
+                    }
                 }
-            }
+            )
+            sessionObservers.append(
+                center.addObserver(
+                    forName: AVCaptureSession.interruptionEndedNotification,
+                    object: captureSession,
+                    queue: nil
+                ) { [weak self] _ in
+                    self?.queue.async { [weak self] in
+                        guard let self, let session = self.session else { return }
+                        if !session.isRunning {
+                            session.startRunning()
+                        }
+                        self.notifyStatus(session.isRunning ? .activeCamera : .fallbackScreenBrightness)
+                    }
+                }
+            )
+            sessionObservers.append(
+                center.addObserver(
+                    forName: AVCaptureSession.runtimeErrorNotification,
+                    object: captureSession,
+                    queue: nil
+                ) { [weak self] _ in
+                    self?.queue.async { [weak self] in
+                        self?.notifyStatus(.fallbackScreenBrightness)
+                    }
+                }
+            )
 
             captureSession.startRunning()
             notifyStatus(captureSession.isRunning ? .activeCamera : .fallbackScreenBrightness)
         }
 
         private func tearDownLocked() {
-            if let observer = interruptionObserver {
+            for observer in sessionObservers {
                 NotificationCenter.default.removeObserver(observer)
-                interruptionObserver = nil
             }
+            sessionObservers.removeAll()
             videoOutput?.setSampleBufferDelegate(nil, queue: nil)
             if let captureSession = session {
                 if captureSession.isRunning {

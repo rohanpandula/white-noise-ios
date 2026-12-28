@@ -60,12 +60,12 @@ private final class MockBrightnessController: ScreenBrightnessControlling {
 }
 
 @MainActor
-private final class MockProximityMonitor: ProximityMonitoring {
+private final class MockFaceDownMonitor: FaceDownMonitoring {
     var isEnabled = false
-    var isNear = false
+    var isFaceDown = false
     var onChange: (@MainActor (Bool) -> Void)?
 
-    func observeProximityChanges(_ handler: @escaping @MainActor (Bool) -> Void) {
+    func observeChanges(_ handler: @escaping @MainActor (Bool) -> Void) {
         onChange = handler
     }
 
@@ -73,9 +73,9 @@ private final class MockProximityMonitor: ProximityMonitoring {
         onChange = nil
     }
 
-    func simulateNear(_ near: Bool) {
-        isNear = near
-        onChange?(near)
+    func simulateFaceDown(_ faceDown: Bool) {
+        isFaceDown = faceDown
+        onChange?(faceDown)
     }
 }
 
@@ -157,8 +157,51 @@ final class AdaptiveLightControllerTests: XCTestCase {
         XCTAssertEqual(sensor.refreshCount, 1)
     }
 
+    func testControlCenterInactiveTransitionPreservesManualOverride() {
+        let sensor = MockLightSensor()
+        let brightness = MockBrightnessController(initial: 0.50)
+        let controller = AdaptiveLightController(sensor: sensor, brightnessController: brightness)
+
+        controller.handleScenePhase(.active)
+        sensor.onStatusChange?(.activeCamera)
+        sensor.onLightReading?(0.1)
+        let writesBefore = brightness.writes.count
+
+        // Opening Control Center triggers .inactive, user drags slider, then returns to .active.
+        controller.handleScenePhase(.inactive)
+        brightness.simulateUserDrag(to: 0.88)
+        controller.handleScenePhase(.active)
+
+        sensor.onLightReading?(0.0)
+        XCTAssertEqual(brightness.writes.count, writesBefore, "Manual override during .inactive must persist")
+        XCTAssertEqual(brightness.currentBrightness, 0.88, accuracy: 0.0001)
+
+        controller.handleScenePhase(.background)
+        XCTAssertEqual(brightness.currentBrightness, 0.88, accuracy: 0.0001)
+    }
+
+    func testCameraFallbackRestoresAndRelinquishesBrightnessOwnership() {
+        let sensor = MockLightSensor()
+        let brightness = MockBrightnessController(initial: 0.70)
+        let controller = AdaptiveLightController(sensor: sensor, brightnessController: brightness)
+
+        controller.handleScenePhase(.active)
+        sensor.onStatusChange?(.activeCamera)
+        sensor.onLightReading?(0.0)
+        XCTAssertLessThan(brightness.currentBrightness, 0.70)
+
+        sensor.onStatusChange?(.fallbackScreenBrightness)
+        XCTAssertEqual(brightness.currentBrightness, 0.70, accuracy: 0.0001)
+
+        brightness.simulateUserDrag(to: 0.90)
+        let writesAfterDrag = brightness.writes.count
+        controller.handleScenePhase(.background)
+        XCTAssertEqual(brightness.writes.count, writesAfterDrag, "Fallback exit must not overwrite user brightness")
+        XCTAssertEqual(brightness.currentBrightness, 0.90, accuracy: 0.0001)
+    }
+
     func testFaceDownBlackoutOnlyActiveWhenPlayingInForeground() {
-        let monitor = MockProximityMonitor()
+        let monitor = MockFaceDownMonitor()
         let blackout = FaceDownBlackoutController(monitor: monitor)
 
         blackout.update(isPlaying: false, isForegroundActive: true)
@@ -173,13 +216,13 @@ final class AdaptiveLightControllerTests: XCTestCase {
         XCTAssertTrue(monitor.isEnabled)
         XCTAssertFalse(blackout.isBlackedOut)
 
-        monitor.simulateNear(true)
+        monitor.simulateFaceDown(true)
         XCTAssertTrue(blackout.isBlackedOut)
 
-        monitor.simulateNear(false)
+        monitor.simulateFaceDown(false)
         XCTAssertFalse(blackout.isBlackedOut)
 
-        monitor.simulateNear(true)
+        monitor.simulateFaceDown(true)
         XCTAssertTrue(blackout.isBlackedOut)
 
         // Pausing immediately clears blackout and disables sensor.
