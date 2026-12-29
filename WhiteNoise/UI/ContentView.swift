@@ -7,7 +7,6 @@ struct ContentView: View {
     let hingeMonitor: DuoHingeMonitor
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var showPrivacySheet = false
 
     var body: some View {
         let palette = lightController.palette
@@ -70,9 +69,6 @@ struct ContentView: View {
                 AccessibilityNotification.Announcement(message).post()
             }
         }
-        .sheet(isPresented: $showPrivacySheet) {
-            PrivacySheetView(palette: palette)
-        }
     }
 
     @ViewBuilder
@@ -130,27 +126,7 @@ struct ContentView: View {
             .frame(minHeight: 72, alignment: .top)
             .animation(.easeOut(duration: 0.2), value: engine.errorMessage)
 
-            Spacer(minLength: 16)
-
-            Button {
-                showPrivacySheet = true
-            } label: {
-                Text("Privacy")
-                    .font(.caption)
-                    .foregroundStyle(palette.headerText.color)
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                    .padding(.vertical, 6)
-                    .padding(.horizontal, 12)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Shows how White Noise protects your privacy")
-            .accessibilityIdentifier("privacyPolicyButton")
-            .padding(.bottom, 8)
-            .opacity(engine.isPlaying ? 0 : 1)
-            .allowsHitTesting(!engine.isPlaying)
-            .accessibilityHidden(engine.isPlaying)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: engine.isPlaying)
+            Spacer(minLength: 24)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -259,45 +235,5 @@ struct ContentView: View {
             }
         }
         return []
-    }
-}
-
-private struct PrivacySheetView: View {
-    let palette: WarmLightPalette
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    Text("No ads, no tracking, no accounts, and no data collection. White Noise generates all audio locally on your device and makes zero network requests.")
-                    Text("Front Camera (Ambient Light Sensor)")
-                        .font(.headline)
-                        .foregroundStyle(palette.playingStatusText.color)
-                    Text("When permitted, White Noise reads front-camera auto-exposure metadata solely in memory to dim the screen and warm the palette in dark rooms. No photos or video are ever saved or transmitted. Metering stops immediately when you lock your phone or switch apps. Denying permission falls back to iOS Auto-Brightness.")
-                    Text("Face-Down Blackout")
-                        .font(.headline)
-                        .foregroundStyle(palette.playingStatusText.color)
-                    Text("While playing on screen, device orientation is checked locally solely to turn the screen pure black when placed face-down.")
-                    Link("View Online Privacy Policy", destination: URL(string: "https://rohanpandula.github.io/white-noise-ios/privacy.html")!)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(palette.playingStatusText.color)
-                        .padding(.top, 4)
-                }
-                .font(.subheadline)
-                .foregroundStyle(palette.headerText.color)
-                .padding(24)
-            }
-            .background(palette.backgroundBase.color.ignoresSafeArea())
-            .navigationTitle("Privacy Policy")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                        .foregroundStyle(palette.playingStatusText.color)
-                }
-            }
-        }
-        .preferredColorScheme(.dark)
     }
 }

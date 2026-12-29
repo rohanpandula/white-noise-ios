@@ -42,7 +42,7 @@ Every surface, ring, glyph, and label keeps the blue channel below green and gre
 - `CameraAmbientLightSensor` uses the front camera only (`usesApplicationAudioSession = false`, `automaticallyConfiguresApplicationAudioSession = false`, no audio input), throttled to ~0.4 s between exposure reads. No frames are ever saved or transmitted.
 - Camera metering stops immediately on `.background`. If a call or app switch interrupts the session, status drops to `.fallbackScreenBrightness` until the interruption ends.
 - `FaceDownBlackoutController` checks `UIDevice.current.orientation == .faceDown` only while audio is playing in the foreground.
-- All audio is synthesized on-device with zero network requests. Read the [Privacy Policy](docs/privacy.html) or tap **Privacy** in the app.
+- All audio is synthesized on-device with zero network requests. Read the [Privacy Policy](docs/privacy.html).
 
 </details>
 
