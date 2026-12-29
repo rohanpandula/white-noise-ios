@@ -6,6 +6,7 @@ struct ContentView: View {
     let blackoutController: FaceDownBlackoutController
     let hingeMonitor: DuoHingeMonitor
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showPrivacySheet = false
 
     var body: some View {
@@ -88,6 +89,9 @@ struct ContentView: View {
                 .foregroundStyle(palette.headerText.color)
                 .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .accessibilityAddTraits(.isHeader)
+                .opacity(engine.isPlaying ? 0 : 1)
+                .accessibilityHidden(engine.isPlaying)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: engine.isPlaying)
 
             Spacer()
 
@@ -102,19 +106,13 @@ struct ContentView: View {
 
             // Fixed-height bottom status slot so the big play button never shifts vertically.
             VStack(spacing: 12) {
-                HStack(spacing: 8) {
-                    if engine.isPlaying {
-                        Circle()
-                            .fill(palette.playingStatusText.color)
-                            .frame(width: 6, height: 6)
-                            .transition(.opacity)
-                    }
-                    Text(engine.isPlaying ? "Playing" : "Tap to play")
-                        .font(.subheadline)
-                        .foregroundStyle((engine.isPlaying ? palette.playingStatusText : palette.idleStatusText).color)
-                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                }
-                .animation(.easeOut(duration: 0.22), value: engine.isPlaying)
+                Text("Tap to play")
+                    .font(.subheadline)
+                    .foregroundStyle(palette.idleStatusText.color)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                    .opacity(engine.isPlaying ? 0 : 1)
+                    .accessibilityHidden(engine.isPlaying)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: engine.isPlaying)
 
                 if let errorMessage = engine.errorMessage {
                     Text(errorMessage)
@@ -149,6 +147,10 @@ struct ContentView: View {
             .accessibilityHint("Shows how White Noise protects your privacy")
             .accessibilityIdentifier("privacyPolicyButton")
             .padding(.bottom, 8)
+            .opacity(engine.isPlaying ? 0 : 1)
+            .allowsHitTesting(!engine.isPlaying)
+            .accessibilityHidden(engine.isPlaying)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: engine.isPlaying)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

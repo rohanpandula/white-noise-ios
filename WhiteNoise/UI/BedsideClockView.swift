@@ -6,6 +6,8 @@ struct BedsideClockView: View {
     let palette: WarmLightPalette
     let paneSize: CGSize
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         TimelineView(.periodic(from: .now, by: 15)) { context in
             let fontSize = min(max(min(paneSize.width * 0.24, paneSize.height * 0.28), 32), 76)
@@ -17,6 +19,9 @@ struct BedsideClockView: View {
                     .foregroundStyle(palette.headerText.color)
                     .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                     .accessibilityAddTraits(.isHeader)
+                    .opacity(isPlaying ? 0 : 1)
+                    .accessibilityHidden(isPlaying)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: isPlaying)
 
                 Text(context.date.formatted(date: .omitted, time: .shortened))
                     .font(.system(size: fontSize, weight: .light, design: .rounded))
@@ -26,19 +31,13 @@ struct BedsideClockView: View {
                     .minimumScaleFactor(0.55)
                     .accessibilityLabel("Current time, \(context.date.formatted(date: .omitted, time: .shortened))")
 
-                HStack(spacing: 8) {
-                    if isPlaying {
-                        Circle()
-                            .fill(palette.playingStatusText.color)
-                            .frame(width: 6, height: 6)
-                            .transition(.opacity)
-                    }
-                    Text(isPlaying ? "Playing" : "Tap to play")
-                        .font(.subheadline)
-                        .foregroundStyle((isPlaying ? palette.playingStatusText : palette.idleStatusText).color)
-                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                }
-                .animation(.easeOut(duration: 0.22), value: isPlaying)
+                Text("Tap to play")
+                    .font(.subheadline)
+                    .foregroundStyle(palette.idleStatusText.color)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                    .opacity(isPlaying ? 0 : 1)
+                    .accessibilityHidden(isPlaying)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: isPlaying)
 
                 if let errorMessage {
                     Text(errorMessage)
