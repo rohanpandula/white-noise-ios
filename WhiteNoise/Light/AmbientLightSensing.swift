@@ -112,9 +112,12 @@ final class CameraAmbientLightSensor: AmbientLightSensing {
         private var videoOutput: AVCaptureVideoDataOutput?
         private var sessionObservers: [NSObjectProtocol] = []
         private var lastSampleTimestamp: CFTimeInterval = 0
+        private var sessionStartTimestamp: CFTimeInterval = 0
         private var onLightReading: (@MainActor (Double) -> Void)?
         private var onStatusChange: (@MainActor (AmbientLightSensorStatus) -> Void)?
         private let minSampleInterval: CFTimeInterval = 0.40
+        private let warmupDuration: CFTimeInterval = 0.60
+        private let maxExposureSettleDuration: CFTimeInterval = 1.50
 
         deinit {
             for observer in sessionObservers {
@@ -237,6 +240,7 @@ final class CameraAmbientLightSensor: AmbientLightSensing {
                     self?.queue.async { [weak self] in
                         guard let self, let session = self.session else { return }
                         if !session.isRunning {
+                            self.sessionStartTimestamp = CACurrentMediaTime()
                             session.startRunning()
                         }
                         self.notifyStatus(session.isRunning ? .activeCamera : .fallbackScreenBrightness)
@@ -255,6 +259,7 @@ final class CameraAmbientLightSensor: AmbientLightSensing {
                 }
             )
 
+            sessionStartTimestamp = CACurrentMediaTime()
             captureSession.startRunning()
             notifyStatus(captureSession.isRunning ? .activeCamera : .fallbackScreenBrightness)
         }
@@ -280,6 +285,7 @@ final class CameraAmbientLightSensor: AmbientLightSensing {
             activeDevice = nil
             session = nil
             lastSampleTimestamp = 0
+            sessionStartTimestamp = 0
         }
 
         private func notifyStatus(_ status: AmbientLightSensorStatus) {
@@ -295,6 +301,14 @@ final class CameraAmbientLightSensor: AmbientLightSensing {
             from connection: AVCaptureConnection
         ) {
             let now = CACurrentMediaTime()
+            let elapsed = now - sessionStartTimestamp
+            // Skip unconverged startup frames so initial auto-exposure never causes a bright spike.
+            if elapsed < warmupDuration {
+                return
+            }
+            if let device = activeDevice, device.isAdjustingExposure, elapsed < maxExposureSettleDuration {
+                return
+            }
             guard now - lastSampleTimestamp >= minSampleInterval else { return }
             lastSampleTimestamp = now
 

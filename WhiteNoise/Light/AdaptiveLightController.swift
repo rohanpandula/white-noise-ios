@@ -127,7 +127,15 @@ final class AdaptiveLightController {
         lightLevel = AmbientLightMath.smoothed(current: lightLevel, sample: sample, alpha: alpha)
 
         if sensorStatus == .activeCamera && !userOverrodeBrightness {
-            let target = AmbientLightMath.targetScreenBrightness(forLightLevel: lightLevel)
+            let ceiling = savedSystemBrightness ?? 1.0
+            let rawTarget = AmbientLightMath.targetScreenBrightness(forLightLevel: lightLevel)
+            let target = min(ceiling, rawTarget)
+
+            // Never brighten above the user's starting brightness or churn at the ceiling before dimming.
+            if lastProgrammaticBrightness == nil && target >= ceiling - 0.005 {
+                return
+            }
+
             // Record before writing so synchronous brightnessDidChange notifications don't trigger override.
             lastProgrammaticBrightness = target
             brightnessController.setBrightness(target)
@@ -143,7 +151,8 @@ final class AdaptiveLightController {
             // Follow iOS Auto-Brightness without ever calling setBrightness (avoids feedback loop).
             lightLevel = AmbientLightMath.smoothed(current: lightLevel, sample: clamped, alpha: 0.35)
         case .activeCamera:
-            if let last = lastProgrammaticBrightness, abs(clamped - last) > 0.05 {
+            if let reference = lastProgrammaticBrightness ?? savedSystemBrightness,
+               abs(clamped - reference) > 0.05 {
                 userOverrodeBrightness = true
                 savedSystemBrightness = clamped
             }

@@ -200,6 +200,66 @@ final class AdaptiveLightControllerTests: XCTestCase {
         XCTAssertEqual(brightness.currentBrightness, 0.90, accuracy: 0.0001)
     }
 
+    func testOpeningAtLowBrightnessNeverBrightensScreen() {
+        let sensor = MockLightSensor()
+        let brightness = MockBrightnessController(initial: 0.05)
+        let controller = AdaptiveLightController(sensor: sensor, brightnessController: brightness)
+
+        controller.handleScenePhase(.active)
+        sensor.onStatusChange?(.activeCamera)
+
+        sensor.onLightReading?(0.8)
+        sensor.onLightReading?(1.0)
+
+        XCTAssertTrue(brightness.writes.isEmpty, "Adaptive dimming must never raise brightness above starting level")
+        XCTAssertEqual(brightness.currentBrightness, 0.05, accuracy: 0.0001)
+        XCTAssertGreaterThan(controller.lightLevel, 0.05, "Palette should still warm/brighten with room light")
+    }
+
+    func testDimOnlyCeilingDimsFurtherWhenDarkAndNeverExceedsInitial() {
+        let sensor = MockLightSensor()
+        let brightness = MockBrightnessController(initial: 0.08)
+        let controller = AdaptiveLightController(sensor: sensor, brightnessController: brightness)
+
+        controller.handleScenePhase(.active)
+        sensor.onStatusChange?(.activeCamera)
+
+        for _ in 0..<5 {
+            sensor.onLightReading?(0.0)
+        }
+        XCTAssertFalse(brightness.writes.isEmpty)
+        XCTAssertLessThan(brightness.currentBrightness, 0.08)
+
+        for _ in 0..<5 {
+            sensor.onLightReading?(1.0)
+        }
+        for written in brightness.writes {
+            XCTAssertLessThanOrEqual(written, 0.08 + 0.0001, "Brightness must stay capped at starting ceiling")
+        }
+
+        controller.handleScenePhase(.background)
+        XCTAssertEqual(brightness.currentBrightness, 0.08, accuracy: 0.0001)
+    }
+
+    func testManualDragBeforeFirstDimmingWriteMarksOverride() {
+        let sensor = MockLightSensor()
+        let brightness = MockBrightnessController(initial: 0.08)
+        let controller = AdaptiveLightController(sensor: sensor, brightnessController: brightness)
+
+        controller.handleScenePhase(.active)
+        sensor.onStatusChange?(.activeCamera)
+
+        sensor.onLightReading?(0.8)
+        XCTAssertTrue(brightness.writes.isEmpty)
+
+        brightness.simulateUserDrag(to: 0.50)
+        sensor.onLightReading?(0.0)
+        XCTAssertTrue(brightness.writes.isEmpty, "Manual drag before first write must still override auto-dimming")
+
+        controller.handleScenePhase(.background)
+        XCTAssertEqual(brightness.currentBrightness, 0.50, accuracy: 0.0001)
+    }
+
     func testFaceDownBlackoutOnlyActiveWhenPlayingInForeground() {
         let monitor = MockFaceDownMonitor()
         let blackout = FaceDownBlackoutController(monitor: monitor)

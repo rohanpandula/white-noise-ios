@@ -28,9 +28,9 @@ Every surface, ring, glyph, and label keeps the blue channel below green and gre
 
 | Room lighting | Screen brightness | Palette |
 | --- | --- | --- |
-| Pitch dark | `5%` | Candle amber `#E89E21` on `#090602` |
-| Dim lamp | `~20%` | Warm amber interpolated smoothly with EMA smoothing |
-| Indoor / bright | up to `85%` | Warm gold `#FAD157` on `#130E05` |
+| Pitch dark | `1%` | Candle amber `#E89E21` on `#090602` |
+| Dim lamp | `~10%` | Warm amber interpolated smoothly with EMA smoothing |
+| Indoor / bright | never brighter than your starting level (up to `70%`) | Warm gold `#FAD157` on `#130E05` |
 
 - **Respects manual overrides.** Opening Control Center moves the scene to `.inactive`, where brightness observation stays active. If you drag the brightness slider yourself, White Noise stops overwriting it and leaves your chosen level alone on exit.
 - **Restores brightness on exit.** When you lock the phone or leave the app without overriding brightness, White Noise restores the previous system brightness.

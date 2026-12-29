@@ -85,10 +85,10 @@ struct AmbientLightMath: Sendable {
         return min(max((bv - minExifBV) / (maxExifBV - minExifBV), 0.0), 1.0)
     }
 
-    /// Maps normalized ambient light [0, 1] to hardware screen brightness [0.05, 0.85].
+    /// Maps normalized ambient light [0, 1] to a dark-room screen brightness [0.01, 0.70].
     static func targetScreenBrightness(forLightLevel light: Double) -> Double {
         let clamped = min(max(light, 0.0), 1.0)
-        return 0.05 + pow(clamped, 1.35) * 0.80
+        return 0.01 + pow(clamped, 1.6) * 0.69
     }
 
     /// Exponential moving average smoothing for flicker-free dimming transitions.

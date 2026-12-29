@@ -53,8 +53,8 @@ final class WarmLightPaletteTests: XCTestCase {
         let low = AmbientLightMath.targetScreenBrightness(forLightLevel: 0.0)
         let mid = AmbientLightMath.targetScreenBrightness(forLightLevel: 0.5)
         let high = AmbientLightMath.targetScreenBrightness(forLightLevel: 1.0)
-        XCTAssertEqual(low, 0.05, accuracy: 0.0001)
-        XCTAssertEqual(high, 0.85, accuracy: 0.0001)
+        XCTAssertEqual(low, 0.01, accuracy: 0.0001)
+        XCTAssertEqual(high, 0.70, accuracy: 0.0001)
         XCTAssertLessThan(low, mid)
         XCTAssertLessThan(mid, high)
     }
